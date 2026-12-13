@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stippled Flowers</title>
+<meta name="claude:search" content="A 3D gift page of flowers painted from thousands of tiny dots: a red rose bouquet, a mixed bouquet, lily, peony, sunflower and orchid on a black background. Drag to turn the flowers freely in any direction, pinch or scroll to zoom. Includes a short dedication card. Similar to pointillist or stipple digital art.">
+<style>
+:root{--bg:#000;--ink:#f6e9f0;--dim:#c9aebd;--accent:#ff8fb8;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.2);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000}}
+:root[data-theme="dark"]{--bg:#000}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Georgia,serif;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#heart{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--accent);font-size:22px;cursor:pointer}
+#tabs{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 10px}
+#tabs button{border:1px solid var(--edge);background:rgba(20,20,20,.8);color:var(--dim);padding:9px 14px;border-radius:999px;font:inherit;font-size:14px;cursor:pointer}
+#tabs button.on{background:#f3d9e3;color:#1a0a10;border-color:#f3d9e3}
+#tip{position:fixed;top:calc(24px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:13px;color:var(--dim);pointer-events:none;transition:opacity 1s}
+#card{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.75);transition:opacity .5s}
+#card.hide{opacity:0;pointer-events:none}
+.box{max-width:420px;text-align:center;padding:32px 28px;border:1px solid var(--edge);border-radius:18px;background:#120a0e}
+.box h1{margin:0 0 14px;font-weight:400;font-size:clamp(26px,7vw,34px)}
+.box p{margin:0 0 12px;line-height:1.65;color:var(--dim);font-size:16px}
+.box .love{color:var(--ink);margin-top:18px}
+.box button{margin-top:10px;border:1px solid var(--accent);background:transparent;color:var(--ink);padding:10px 26px;border-radius:999px;font:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tip">Drag to turn them any way you like. Pinch or scroll to zoom.</div>
+<button id="heart" aria-label="Open message">♡</button>
+<div id="tabs"></div>
+<div id="card"><div class="box">
+<h1 id="to"></h1>
+<p>Roses, lilies, peonies, sunflowers and orchids, each one painted from thousands of tiny dots.</p>
+<p>Turn them whichever way you like, and take your time with each one.</p>
+<p class="love">With love ❤️</p>
+<button id="close">Close</button>
+</div></div>
+<script>
+const TO='you',PI=Math.PI,rnd=Math.random;
+const NAMES=['rose','bouquet','lily','peony','sunflower','orchid'];
+const Q=innerWidth<700?.7:1;
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const LG={c0:[.03,.2,.07],c1:[.1,.45,.13],vein:[.5,.78,.32]};
+
+function surf(B,o){
+ const{a=0,len,wid=.3,rise=0,curl=0,r0=.06,oy=0,prof=.6,wrap=0,c0,c1,ce,rip=.02,ser=0,vein,q=1}=o;
+ const S=(u,v)=>{const pw=Math.pow(Math.sin(PI*(.08+.9*u)),prof)*(1+ser*Math.sin(u*46)),r=r0+len*u,
+  y=oy+rise*u-curl*u*u+rip*Math.sin(v*5+a*7)*u*u;
+  if(wrap){const th=a+v*wid*pw;return[r*Math.cos(th),y,r*Math.sin(th)]}
+  const z=v*wid*pw;return[r*Math.cos(a)-z*Math.sin(a),y,r*Math.sin(a)+z*Math.cos(a)]};
+ const wd=wrap?(r0+len*.6)*wid*1.4:wid*1.4,n=Math.round(len*wd*900*q*Q);
+ for(let k=0;k<n;k++){const u=Math.pow(rnd(),.85),v=rnd()*2-1,e=.012;
+  const P=S(u,v),A=S(Math.min(1,u+e),v),Bm=S(Math.max(0,u-e),v),C=S(u,Math.min(1,v+e)),D=S(u,Math.max(-1,v-e));
+  const t1=[A[0]-Bm[0],A[1]-Bm[1],A[2]-Bm[2]],t2=[C[0]-D[0],C[1]-D[1],C[2]-D[2]];
+  const nx=t1[1]*t2[2]-t1[2]*t2[1],ny=t1[2]*t2[0]-t1[0]*t2[2],nz=t1[0]*t2[1]-t1[1]*t2[0],l=Math.hypot(nx,ny,nz)||1;
+  let col=mix(c0,c1,Math.pow(u,.8));
+  if(ce&&(Math.abs(v)>.88||u>.93))col=mix(col,ce,.45);
+  if(vein&&(Math.abs(v)<.05||Math.abs(Math.sin(u*14+Math.abs(v)*9))>.96))col=mix(col,vein,.55);
+  const j=.82+rnd()*.3,ao=.45+.55*Math.min(1,u*1.6);
+  B.push(P[0],P[1],P[2],nx/l,ny/l,nz/l,col[0]*j*ao,col[1]*j*ao,col[2]*j*ao,2.2+rnd()*1.6)}
+}
+function stem(B,L=3.4,r=.045){
+ const C=t=>[Math.sin(t*2)*.2,-t*L,Math.cos(t*2)*.05];
+ for(let k=0;k<L*380*Q;k++){const t=rnd(),a=rnd()*2*PI,c=C(t),x=Math.cos(a),z=Math.sin(a),j=.8+rnd()*.4;
+  B.push(c[0]+x*r,c[1],c[2]+z*r,x,0,z,.07*j,.3*j,.08*j,2.4+rnd()*1.2)}
+ for(let t=.18;t<1;t+=.22){const c=C(t),a=t*17,x=Math.cos(a),z=Math.sin(a);
+  for(let k=0;k<10;k++){const m=k/10;B.push(c[0]+x*(r+.13*m),c[1]-.03*m,c[2]+z*(r+.13*m),x,.3,z,.5,.12,.08,3-2*m)}}
+}
+function leaf(B,s=1){const T=[];
+ [[0,.1,.65],[.9,.06,.45],[-.9,.06,.45],[.8,.0,.34],[-.8,.0,.34]].forEach(([a,r0,len],i)=>
+  surf(T,{a,r0:r0+(i>2?0:.08),len:len*s,wid:.2*s,rise:.12,curl:.25,prof:.6,ser:.06,rip:.03,q:2.4,...LG}));
+ return T}
+function put(D,S,s,th,ph,sp,tx,ty,tz,py=0){
+ const c=Math.cos(th),sn=Math.sin(th),k0=Math.sin(ph),k2=-Math.cos(ph),cs=Math.cos(sp),ss=Math.sin(sp);
+ const R=(x,y,z)=>{const X=x*cs+z*ss,Z=-x*ss+z*cs,kd=k0*X+k2*Z;
+  return[X*c-k2*y*sn+k0*kd*(1-c),y*c+(k2*X-k0*Z)*sn,Z*c+k0*y*sn+k2*kd*(1-c)]};
+ for(let i=0;i<S.length;i+=10){const p=R(S[i]*s,(S[i+1]+py)*s,S[i+2]*s),n=R(S[i+3],S[i+4],S[i+5]);
+  D.push(p[0]+tx,p[1]+ty,p[2]+tz,n[0],n[1],n[2],S[i+6],S[i+7],S[i+8],S[i+9])}
+}
+function roseHead(B,N=24,open=1){
+ for(let i=0;i<N;i++){const t=i/(N-1),o=(1-t)*open;
+  surf(B,{a:i*2.39996,wrap:1,wid:.75+.55*t,len:.14+.9*o,r0:.09+.2*o,rise:.3+.6*t,curl:.55*o,oy:.1*t,prof:.5,rip:.05*o,
+   c0:[.2,0,.03],c1:mix([.62,.03,.07],[.98,.1,.1],o),ce:[1,.32,.22]})}
+ for(let i=0;i<5;i++)surf(B,{a:i*1.2566,len:.55,wid:.12,rise:-.1,curl:.25,r0:.12,oy:-.05,prof:.7,q:.7,...LG})
+}
+function withStem(B,leaves=2){stem(B);
+ for(let i=0;i<leaves;i++){const t=.3+i*.32;put(B,leaf(B,.9),.8,.2,0,i*2.2,Math.sin(t*2)*.2,-t*3.4,Math.cos(t*2)*.05)}}
+function rose(N=24,open=1){const B=[];roseHead(B,N,open);withStem(B);return B}
+function lilyF(){const B=[];
+ for(let i=0;i<6;i++)surf(B,{a:i*PI/3,len:1.55-(i%2)*.15,wid:.34,rise:1.15,curl:1.25,prof:.8,c0:[.95,.9,.55],c1:[1,.72,.85],ce:[1,.92,.96],vein:[.9,.3,.6],q:1.6});
+ for(let i=0;i<6;i++){const a=i*PI/3+.3;for(let k=0;k<30;k++){const t=k/30,r=.08+.8*t;B.push(r*Math.cos(a),.15+t-.55*t*t,r*Math.sin(a),0,1,0,.9,.85,.7,2)}
+  for(let k=0;k<20;k++)B.push(.88*Math.cos(a)+(rnd()-.5)*.12,.57+(rnd()-.5)*.1,.88*Math.sin(a)+(rnd()-.5)*.12,0,1,0,.85,.3,.05,3.2)}
+ withStem(B);return B}
+function peonyF(){const B=[];
+ [5,7,9,11,13,15].forEach((n,L)=>{const t=L/5;for(let j=0;j<n;j++)
+  surf(B,{a:j*2*PI/n+L*.55,len:1.5-.95*t,wid:.55-.15*t,rise:.4+.6*t,curl:.8-t,oy:t*.25,prof:.5,rip:.08,c0:mix([.7,.08,.3],[.9,.3,.5],t),c1:[1,.75,.88],ce:[1,.92,.96],q:.9})});
+ withStem(B);return B}
+function sunF(){const B=[];const N=3600*Q;
+ for(let k=0;k<N;k++){const r=.95*Math.sqrt(k/N),th=k*2.39996,m=r/.95,f=rnd()<.12;
+  B.push(r*Math.cos(th),.14*(1-m*m),r*Math.sin(th),0,1,0,...(f?[.85,.6,.1]:mix([.1,.05,.02],[.4,.22,.05],m*m)),2.6+rnd()*1.5)}
+ for(let j=0;j<21;j++)surf(B,{a:j*2*PI/21,len:.95,wid:.17,rise:.1,curl:.3,r0:.95,prof:.6,c0:[.9,.5,.04],c1:[1,.85,.1],vein:[.75,.4,.02]});
+ for(let j=0;j<21;j++)surf(B,{a:(j+.5)*2*PI/21,len:.85,wid:.17,rise:.35,curl:.5,r0:.9,oy:-.05,prof:.6,c0:[.85,.45,.03],c1:[1,.75,.08],vein:[.7,.35,.02]});
+ withStem(B);const D=[];put(D,B,1,.75,PI/2,0,0,0,0,3.4);return D}
+function orchidF(){const B=[];
+ const P=(a,len,wid,c0,c1,q=1)=>surf(B,{a,len,wid,rise:.12,curl:.2,r0:.1,prof:.5,rip:.04,c0,c1,ce:[1,.9,.96],q});
+ [PI/2,-PI/6,7*PI/6].forEach(a=>P(a,1.25,.45,[.65,.08,.45],[1,.78,.93],1.5));
+ P(0,1.3,.95,[.6,.06,.4],[1,.8,.95],1.5);P(PI,1.3,.95,[.6,.06,.4],[1,.8,.95],1.5);
+ P(-PI/2,.8,.3,[.45,.03,.25],[.95,.5,.1],2);P(-PI/2+.7,.5,.2,[.45,.03,.25],[.9,.4,.1],2);P(-PI/2-.7,.5,.2,[.45,.03,.25],[.9,.4,.1],2);
+ for(let k=0;k<40;k++)B.push((rnd()-.5)*.14,.05+rnd()*.2,(rnd()-.5)*.1,0,1,0,.95,.92,.8,3);
+ withStem(B,0);
+ for(let i=0;i<2;i++){const T=[];surf(T,{a:0,len:2,wid:.5,rise:.1,curl:.5,r0:.1,q:2,...LG});put(B,T,1,0,0,i*PI,0,-3.1,0)}
+ const D=[];put(D,B,1,.7,PI/2,0,0,0,0,3.4);return D}
+function bunch(items,G,extra){const D=[];
+ items.forEach(([B,s,th,ph,sp])=>put(D,B,s,th,ph,sp,G[0],G[1],G[2],3.4));
+ if(extra)extra(D,G);return D}
+function ribbon(D,G){for(let k=0;k<900*Q;k++){const a=rnd()*2*PI,b=rnd()*2*PI,R=.42+.07*Math.cos(b);
+ D.push(G[0]+R*Math.cos(a),G[1]+.9+.07*Math.sin(b),G[2]+R*Math.sin(a),Math.cos(a),0,Math.sin(a),.95,.25*(.8+rnd()*.4),.4,3)}}
+const BUILD={
+ rose(){const r=rose(),big=[r,1,.1,PI,0];
+  const D=bunch([[rose(),.85,.5,PI*.75,1],[rose(),.62,.55,.3,2],[rose(),.78,.35,-1.9,0],[rose(),.82,.6,-.6,3],[rose(),.62,.1,PI/2,2],[rose(26,.2).concat([]),.5,.5,1.2,0]],[0,-2.4,0]);
+  return{D,zoom:.95,cen:[0,-.6,0],pitch:.15}},
+ bouquet(){const D=bunch([[rose(),.66,.08,PI/2,0],[peonyF(),.6,.62,PI,0],[sunF(),.56,.5,0,0],[lilyF(),.62,.75,-2.4,0],[orchidF(),.58,.7,-.74,0],[rose(),.5,.3,-PI/2,0]],[0,-1.6,0],ribbon);
+  return{D,zoom:1,cen:[0,-.4,0],pitch:.35}},
+ lily:()=>({D:lilyF(),zoom:1.3,cen:[0,-1,0],pitch:.55}),
+ peony:()=>({D:peonyF(),zoom:1.3,cen:[0,-1,0],pitch:.55}),
+ sunflower:()=>({D:sunF(),zoom:1.2,cen:[0,-1,0],pitch:.2}),
+ orchid:()=>({D:orchidF(),zoom:1.3,cen:[0,-1,0],pitch:.2})
+};
+
+const cv=document.getElementById('c'),gl=cv.getContext('webgl',{antialias:false,alpha:false});
+const VS=`attribute vec3 p;attribute vec3 n;attribute vec3 c;attribute float s;
+uniform vec3 cen;uniform vec2 uY,uP,uS;uniform float uZ,br;varying vec3 vc;
+vec3 rot(vec3 v){float x=v.x*uY.x+v.z*uY.y,z=-v.x*uY.y+v.z*uY.x;return vec3(x,v.y*uP.x-z*uP.y,v.y*uP.y+z*uP.x);}
+void main(){vec3 q=rot((p-cen)*br);vec3 N=rot(n);if(N.z<0.)N=-N;
+float w=10.-q.z;gl_Position=vec4(q.x*uS.x,q.y*uS.y,-q.z*.1*w,w);gl_PointSize=s*uZ*10./w;
+vec3 L=normalize(vec3(-.4,.7,.8));float d=max(dot(N,L),0.);float sp=pow(max(dot(reflect(-L,N),vec3(0.,0.,1.)),0.),14.)*.3;
+vc=c*(.3+1.0*d)+sp;}`;
+const FS=`precision mediump float;varying vec3 vc;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d);if(r>.25)discard;gl_FragColor=vec4(vc*(1.-.5*r*4.),1.);}`;
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+const pg=gl.createProgram();gl.attachShader(pg,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pg);gl.useProgram(pg);
+const U=n=>gl.getUniformLocation(pg,n);
+gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,1);
+const cache={};
+function get(n){if(cache[n])return cache[n];const o=BUILD[n]();const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(o.D),gl.STATIC_DRAW);o.buf=b;o.n=o.D.length/10;o.D=null;return cache[n]=o}
+let cw=1,ch=1,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);cw=cv.width=Math.floor(innerWidth*dpr);ch=cv.height=Math.floor(innerHeight*dpr);gl.viewport(0,0,cw,ch)}
+addEventListener('resize',resize);resize();
+
+let cur='rose',yaw=0,pitch=.15,vy=0,vp=0,zm=1,appear=0,lastTouch=-9,drag=false;
+const ptrs=new Map();let pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);drag=true;lastTouch=performance.now()/1000;vy=vp=0;
+ document.getElementById('tip').style.opacity=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const o=ptrs.get(e.pointerId);
+ if(ptrs.size===1){vy=(e.clientX-o[0])*.008;vp=(e.clientY-o[1])*.008;yaw+=vy;pitch=Math.max(-1.5,Math.min(1.5,pitch+vp))}
+ ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zm=Math.max(.5,Math.min(2.6,zm*d/pinch));pinch=d}
+ lastTouch=performance.now()/1000});
+const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)drag=false;pinch=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zm=Math.max(.5,Math.min(2.6,zm*(e.deltaY<0?1.08:.92)))},{passive:false});
+cv.addEventListener('dblclick',()=>{zm=1;pitch=get(cur).pitch});
+
+function select(n,fromHash){if(!NAMES.includes(n))return;cur=n;appear=0;const o=get(n);pitch=o.pitch;zm=1;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.n===n));
+ if(!fromHash){try{location.hash=n}catch(e){}}}
+const tabs=document.getElementById('tabs');
+NAMES.forEach(n=>{const b=document.createElement('button');b.textContent=n[0].toUpperCase()+n.slice(1);b.dataset.n=n;b.onclick=()=>select(n);tabs.appendChild(b)});
+addEventListener('hashchange',()=>select(location.hash.slice(1),true));
+document.getElementById('to').textContent='For '+TO+' 💐';
+const card=document.getElementById('card');
+document.getElementById('close').onclick=()=>card.classList.add('hide');
+document.getElementById('heart').onclick=()=>card.classList.toggle('hide');
+select(NAMES.includes(location.hash.slice(1))?location.hash.slice(1):'rose',true);
+
+const A=n=>gl.getAttribLocation(pg,n);
+let last=performance.now()/1000;
+function frame(){requestAnimationFrame(frame);
+ const t=performance.now()/1000,dt=Math.min(.05,t-last);last=t;
+ const o=get(cur);appear=Math.min(1,appear+dt/2.6);
+ if(!drag){yaw+=vy;pitch=Math.max(-1.5,Math.min(1.5,pitch+vp));vy*=.95;vp*=.95;if(t-lastTouch>2.5)yaw+=.0035}
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.buf);
+ [['p',3,0],['n',3,12],['c',3,24],['s',1,36]].forEach(([nm,sz,off])=>{const l=A(nm);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,off)});
+ const k=Math.min(cw,ch)*.15*o.zoom*zm;
+ gl.uniform3fv(U('cen'),o.cen);gl.uniform2f(U('uY'),Math.cos(yaw),Math.sin(yaw));gl.uniform2f(U('uP'),Math.cos(pitch),Math.sin(pitch));
+ gl.uniform2f(U('uS'),2*k/cw,2*k/ch);gl.uniform1f(U('uZ'),Math.min(cw,ch)/800*o.zoom*zm*dpr/ (dpr>1?1:1));
+ gl.uniform1f(U('br'),1+.012*Math.sin(t*1.1));
+ const ease=1-Math.pow(1-appear,3);
+ gl.drawArrays(gl.POINTS,0,Math.floor(o.n*ease));
+}
+frame();
+</script>
+</body>
+</html>
